@@ -16,6 +16,7 @@ from pathlib import Path
 
 import streamlit as st
 from dotenv import load_dotenv
+from streamlit.errors import StreamlitSecretNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +33,12 @@ load_dotenv()
 api_key = os.getenv("GEMINI_API_KEY", "").strip()
 if not api_key:
     try:
-        api_key = str(st.secrets["GEMINI_API_KEY"]).strip()
-    except (KeyError, FileNotFoundError):
-        api_key = ""
+        secret_api_key = str(st.secrets["GEMINI_API_KEY"]).strip()
+    except (KeyError, StreamlitSecretNotFoundError):
+        secret_api_key = ""
+    if secret_api_key:
+        api_key = secret_api_key
+        os.environ["GEMINI_API_KEY"] = api_key
 
 # ---------------------------------------------------------------------------
 # Page config
@@ -189,10 +193,10 @@ if generate_btn:
         if folder.exists():
             try:
                 if folder.is_dir():
-                    shutil.rmtree(folder, ignore_errors=True)
+                    shutil.rmtree(folder)
                 else:
                     folder.unlink()
-            except Exception as e:
+            except OSError as e:
                 st.warning(f"Could not clean {folder}: {e}")
 
     temp_dir.mkdir(parents=True, exist_ok=True)
@@ -371,6 +375,14 @@ if generate_btn:
         progress_bar.empty()
         logger.exception("[app] Video generation failed.")
         st.error(f"❌ Video generation failed: {exc}")
+    finally:
+        try:
+            shutil.rmtree(temp_dir)
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            logger.warning("[app] Could not clean temporary files: %s", exc)
+            st.warning(f"Could not clean temporary files: {exc}")
 
 # ---------------------------------------------------------------------------
 # Footer
