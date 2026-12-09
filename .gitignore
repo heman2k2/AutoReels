@@ -1,0 +1,18 @@
+# Environment & API keys
+.env
+*.env
+
+# Python virtual environments & cache
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Generated media & temp files
+*.mp4
+*.mp3
+*.wav
+output/
+temp/
+
+.vscode/
